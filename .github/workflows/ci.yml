@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # CPU-only. Nothing in the smoke suite touches a GPU, a corpus, or a
+      # checkpoint — that is the whole reason the stub exists.
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          pip install streamlit
+
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Type-check the contracts layer
+        run: mypy
+
+      # Only smoke tests run here. Anything marked `artifacts` or `slow` needs a
+      # built artifact tree or a GPU, neither of which exists on a runner; those
+      # are gated behind `make test-full` locally.
+      - name: Smoke tests
+        run: pytest -m smoke --cov=recsys --cov-report=term-missing
+
+      - name: Fail if formatting drifted the tree
+        run: git diff --exit-code

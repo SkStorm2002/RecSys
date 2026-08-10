@@ -1,0 +1,53 @@
+# ---------------------------------------------------------------------------
+# app_v2/ is the repo root. Raw corpora and generated artifacts are NEVER
+# committed — data/ alone is 875 MB of Amazon .jsonl.gz. The reproducibility
+# contract is: config + code + manifest.json regenerate everything under
+# artifacts/ and runs/.
+# ---------------------------------------------------------------------------
+/data/
+/artifacts/
+/runs/
+*.jsonl.gz
+*.parquet
+*.npy
+*.pt
+*.ckpt
+*.zip
+*.faiss
+*.pkl
+
+# Hydra / experiment output
+outputs/
+multirun/
+wandb/
+mlruns/
+.hydra/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+# The dev venv currently lives outside this root (../vevn_recsys); listed anyway
+# in case one is ever created in-tree.
+vevn_recsys/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Editor / OS
+.DS_Store
+.idea/
+*.swp
+
+# Secrets — RAG (§7) will need API keys
+.env
+.env.*
+!.env.example
