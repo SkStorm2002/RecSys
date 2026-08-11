@@ -234,8 +234,8 @@ the canonical text means re-embedding, re-quantizing, and re-training everything
 
 ## Terms from the previous build, kept for context
 
-These appear in `DECISIONS.md` and in the older `legacy/docs/`. They describe an approach
-this project **abandoned**, and are listed so those documents stay readable.
+These appear in `DECISIONS.md`, and in the older docs on the `setup_1` branch. They describe
+an approach this project **abandoned**, and are listed so those documents stay readable.
 
 **Protocol** — Python's structural-typing mechanism: any class with the right methods
 satisfies it, no inheritance needed. The previous build froze a 14-method

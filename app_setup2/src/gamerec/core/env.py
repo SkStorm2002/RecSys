@@ -40,10 +40,11 @@ def detect() -> Machine:
 
 
 def repo_root() -> Path:
-    """The `app_setup2/` directory, found by walking up from this file.
+    """The repo root, found by walking up from this file.
 
-    Independent of the current working directory, so a script invoked from
-    anywhere still resolves the same tree.
+    Resolved relative to this module rather than to `os.getcwd()`, so a script
+    invoked from anywhere — or from a Kaggle notebook — still finds the same
+    tree.
     """
     return Path(__file__).resolve().parents[3]
 

@@ -41,6 +41,6 @@ it means paying for that discovery twice.
 - **outputs**   `log_docs/`, `src/gamerec/core/`, `configs/steam.yaml`, scaffold files
 - **wall**      —
 - **result**    artifact only — no data, no models yet
-- **notes**     Fresh start in `app_setup2/`. Scope, architecture, claims and decisions written
-                before any code. Steam-only, claims re-tiered, artifacts on HF Hub. See
-                `DECISIONS.md` for the four reasons the previous structure was abandoned.
+- **notes**     Fresh start. Scope, architecture, claims and decisions written before any
+                code. Steam-only, claims re-tiered, artifacts on HF Hub. See `DECISIONS.md`
+                for the four reasons the previous structure was abandoned.

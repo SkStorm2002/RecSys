@@ -7,10 +7,11 @@ mind about is a belief, not a decision.
 
 ---
 
-## 2026-08-11 · Restart in `app_setup2/`, component-first
+## 2026-08-11 · Restart, component-first
 
-**Decision.** Abandon the contracts-and-UI-first structure. Build in `app_setup2/`, one component
-folder per pipeline stage, with artifacts on disk as the interface between them.
+**Decision.** Abandon the contracts-and-UI-first structure. Rebuild from scratch, one component
+folder per pipeline stage, with artifacts on disk as the interface between them. The old tree is
+frozen on the `setup_1` branch and is never imported, depended on, or benchmarked against.
 
 **Why.** The previous tree reached 3,919 lines with **zero lines of actual recommender**: 646 lines
 of synthetic stub, ~1,400 of Streamlit UI, ~700 of contracts, ~700 of tests. Four specific causes:

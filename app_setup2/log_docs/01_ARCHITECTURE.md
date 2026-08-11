@@ -43,7 +43,7 @@ implementation ever genuinely needs to exist, the Protocol gets extracted *then*
 ## 2 · Layout
 
 ```
-app_setup2/
+.
 ├── log_docs/            scope · architecture · claims · decisions · runlog · learning
 ├── configs/             plain YAML, one per stage
 ├── data/                gitignored — raw Steam corpus

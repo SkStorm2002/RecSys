@@ -1,19 +1,15 @@
 name: ci
 
-# Targets app_setup2/ — the live project. The frozen legacy/ tree is not built
-# or tested; see app_setup2/log_docs/DECISIONS.md.
-#
 # The smoke suite needs no data, no GPU and no torch, so CI stays fast and needs
 # no secrets. Anything heavier is marked `slow` and run by hand.
+#
+# Python 3.11 is the project floor and matches Kaggle — so this job is what
+# catches 3.12-only syntax that would break there.
 
 on:
   push:
     branches: ["**"]
   pull_request:
-
-defaults:
-  run:
-    working-directory: app_setup2
 
 jobs:
   check:

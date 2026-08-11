@@ -128,7 +128,6 @@ See [`log_docs/01_ARCHITECTURE.md`](log_docs/01_ARCHITECTURE.md).
 ## Running it
 
 ```bash
-cd app_setup2
 pip install -e ".[dev]"          # core only — no torch, enough for tests
 pip install -e ".[ml]"           # the pipeline stages
 ```

@@ -3,8 +3,9 @@
 An LLM that recommends a game by **generating** it — emitting four semantic-ID tokens rather
 than scoring a candidate list — and explains every recommendation from evidence you can audit.
 
-**`app_setup2/` is the working directory and the whole world.** The `legacy/` tree is frozen
-history: never imported, never depended on, never benchmarked against.
+**This repo is the whole world.** An earlier contracts-and-UI-first attempt lives on the
+`setup_1` branch: frozen history, never imported, never depended on, never benchmarked
+against. See `log_docs/DECISIONS.md` for why it was abandoned.
 
 ## Read every session
 
@@ -31,7 +32,7 @@ log_docs/               scope · architecture · claims · decisions · runlog �
 
 ## Commands
 
-`make` may not be installed. From `app_setup2/`:
+`make` may not be installed. From the repo root:
 
 ```
 ruff check . && ruff format --check . && mypy && python -m pytest -m smoke
