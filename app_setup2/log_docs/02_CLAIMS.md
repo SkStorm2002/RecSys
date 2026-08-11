@@ -33,7 +33,7 @@ same training budget — but with the codes **assigned at random** instead of de
 - **Killed if** random ties or wins.
 
 **Why this is the gate and not a footnote.** If random codes do just as well, the benefit was never
-about *meaning* — it was about **tokenization**: replacing 11,667 rare item IDs with ~1,024
+about *meaning* — it was about **tokenization**: replacing 14,624 rare item IDs with ~1,024
 frequently-seen shared tokens is easier for a model to learn regardless of what those tokens signify.
 
 And if that is the story, the day-zero claim collapses with it, because you cannot compute a *random*
@@ -110,18 +110,18 @@ The claim item-ID models structurally cannot contest.
 
 ### T1.4 — Is cost flat in catalog size?
 
-- **Metric:** ms/query against catalog size — real Steam (11,667) → a padded catalog (~30k) → a
+- **Metric:** ms/query against catalog size — real Steam (14,624) → a padded catalog (~30k) → a
   synthetic 100k catalog. Both models, p50 and p95.
 - **Expectation:** SASRec is O(N) — a matmul over every item. SID-LLM is O(beam × 4 decode steps),
   independent of N.
 - **Killed if** the SID-LLM curve slopes with N.
-- **The honest caveat:** at 11,667 items a matmul is *fast*, and beam search has real fixed
+- **The honest caveat:** at 14,624 items a matmul is *fast*, and beam search has real fixed
   overhead. The interesting number is not "which is faster today" — it is **where the curves cross**.
   We report the crossover point, not a bare win.
 
 | catalog size | SASRec p50 / p95 | SID-LLM p50 / p95 |
 |---|---|---|
-| 11,667 (real) | | |
+| 14,624 (real) | | |
 | ~30,000 (padded) | | |
 | 100,000 (synthetic) | | |
 
@@ -133,7 +133,7 @@ Real work. Out of the current build. Recorded so that "we chose not to" stays di
 "we forgot".
 
 - **New-user cold start** — genres only, no history. NDCG@10 against their real first interaction
-  plus genre-precision@10. Cheap on Steam given its 22 native genres; deferred only because it needs
+  plus tag-precision@10 over the top-25 community tags; deferred only because it needs
   the cold-start SFT task.
 - **Free-text intent** — `history + "open world story mode" → address`, against an encoder-only
   comparison arm. Deferred because it has the worst machinery-to-insight ratio in the original spec:

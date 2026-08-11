@@ -1,10 +1,12 @@
-# 3 · The three lanes
+# 3 · The lanes
 
-*A "lane" is one model producing one ranked top-10. We run three side by side, on identical
-inputs, and show them next to each other in the UI. This document says what each one is and
-why all three exist.*
+*A "lane" is one model producing one ranked top-10, run on identical inputs so the columns
+are comparable. Three of them answer the research question; a fourth, **fusion**, exists
+because one of the claims does not survive without it.*
 
-The pipeline that produces each is described in [`00_SCOPE.md`](../../00_SCOPE.md) §4.
+In code these are the four values of `Lane` in
+[`core/types.py`](../../../src/gamerec/core/types.py). The pipeline that produces each is
+described in [`00_SCOPE.md`](../../00_SCOPE.md) §4.
 
 ---
 
@@ -25,8 +27,8 @@ is structurally impossible to quietly omit it from a results table.
 
 **One detail that surprises people:** the popularity lane still refuses to recommend games
 already in your library. It's unpersonalised in *scoring*, not in *filtering* — "never
-recommend what the user already owns" is a rule every lane obeys. (The first version of our
-test for this got it wrong and had to be fixed.)
+recommend what the user already owns" is a rule every lane obeys, and it is easy to get
+wrong precisely because the floor looks like it has no personalisation to apply.
 
 ---
 
@@ -44,7 +46,7 @@ input:   [Hollow Knight] [Celeste] [Ori]
               ↓
 output:  one vector = "where this user is pointing"
               ↓
-         dot product against ALL 11,667 item vectors
+         dot product against ALL 14,624 item vectors
               ↓
          sort → top 10
 ```
@@ -83,7 +85,7 @@ exist to give it something honest to be measured against.
 | how it produces top-10 | scores all N items, sorts | generates 4 tokens, 20 beams |
 | cost vs catalog size | O(N) | O(beam × 4) — **independent of N** |
 | a game with zero training interactions | random vector, unreachable | gets an address from its description |
-| free-text input | can't read it | reads it — it's a language model |
+| free-text input | can't read it | *could* read it — it's a language model (Tier 2, deferred) |
 | a reason to offer | none available | shared prefix with your library |
 
 That last column is why one model could serve several of the product's entry points — cold
@@ -95,26 +97,45 @@ a claim until they exist.
 
 ---
 
-## Why show all three in the UI at once
+## Lane 4 · Fusion — not a convenience, a load-bearing part of a claim
+
+**What it does.** FAISS similarity search over the content embeddings, plus co-visitation
+counts ("people who played X also played Y"), merged with the SID-LLM's beam output.
+
+**Why it exists, and why this is not padding.** LIGER measured TIGER-style generative
+retrieval scoring **0.0 cold-start Recall@10** on three datasets, Steam among them. Not
+because the addresses were wrong — because an unseen game's generation probability never
+gets high enough to enter the beam search at all. It is never *considered*, so it can never
+be recommended.
+
+That means the day-zero claim — the strongest thing this project has to say — reads 0.0
+without a fusion path. Fusion is the documented fix, and it is scheduled as stage 7 rather
+than treated as an optional extra.
+
+So fusion **is** claim-bearing, and the results tables report **both** numbers: raw
+generative and fused. The gap between them is itself the finding, because it locates the
+failure in the *decoding* rather than in the semantic IDs — which is exactly what LIGER
+concluded.
+
+---
+
+## Why show the lanes side by side
 
 Because the product screen and the results table are the same comparison. If the SID-LLM's
 column visibly differs from SASRec's, you're looking at the research question live. If
 they're identical, something is wrong and you want to see that too.
 
 Each lane carries its own items *and* its own measured latency together, so a lane's timing
-can never get shown next to another lane's results — which is the mistake that makes a
-latency claim quietly meaningless.
+can never get shown next to another lane's results — the mistake that makes a latency claim
+quietly meaningless.
 
-There's a fourth thing that produces a ranked list — **retrieval**: FAISS similarity search
-plus co-visitation, fused. It isn't a claim-bearing lane; it's the always-available fast
-path, and it's what rescues day-zero games whose generation probability never clears the
-beam threshold. Kept clearly labelled so it never gets mistaken for a result.
+The UI arrives at phase 4, when popularity and SASRec are real. SID-LLM's column appears at
+phase 5 and fusion's at phase 7. It is never built against a stub — that is the specific
+mistake this project restarted to avoid.
 
 ---
 
 ## The comparison that decides whether any of this means anything
-
-The problem statement calls it mandatory, and it's worth understanding why.
 
 **Semantic IDs vs random hierarchical IDs, identical capacity, identical everything else.**
 
@@ -122,7 +143,7 @@ Take the same 4-token structure, the same vocabulary size, the same model — bu
 codes **at random** instead of deriving them from game descriptions.
 
 If random codes perform just as well, then the benefit was never about *meaning*. It was
-about **tokenization**: replacing 11,667 rare item IDs with ~1,000 frequently-seen shared
+about **tokenization**: replacing 14,624 rare item IDs with ~1,000 frequently-seen shared
 tokens, which is easier for a model to learn regardless of what the tokens signify.
 
 And if that's the story, the day-zero claim collapses with it — because a *random* code

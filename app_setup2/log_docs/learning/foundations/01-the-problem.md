@@ -7,7 +7,7 @@ appears.*
 
 ## What a recommender does
 
-You have a **catalog** — a list of games. Around 11,667 of them, from Steam. You have
+You have a **catalog** — a list of games. Around 14,624 of them, from Steam. You have
 **users** — around 158,000 of them — and for each user a **sequence**: the games they
 acquired, in the order they did it.
 
@@ -41,8 +41,8 @@ beat. But it has three problems.
 
 ### Problem 1 — the cost grows with the catalog
 
-Step 2 touches every game. 11,667 games means 11,667 comparisons **per request**. We write
-that as **O(N)** — cost proportional to catalog size N. At 11,667 it's fine. At 10 million
+Step 2 touches every game. 14,624 games means 14,624 comparisons **per request**. We write
+that as **O(N)** — cost proportional to catalog size N. At 14,624 it's fine. At 10 million
 it isn't.
 
 ### Problem 2 — a new game is unreachable
@@ -109,11 +109,11 @@ tokens rather than scoring a candidate list*.
 
 Look at the three problems again.
 
-**Problem 1 — cost.** Emitting four tokens costs the same whether the catalog has 11,667
+**Problem 1 — cost.** Emitting four tokens costs the same whether the catalog has 14,624
 games or 10 million. The model never looks at a list of candidates; it just speaks. That's
 **O(1) in catalog size**, and it's a Tier 1 claim.
 
-(Honest caveat: at 11,667 items a matmul is already fast, and beam search has real fixed
+(Honest caveat: at 14,624 items a matmul is already fast, and beam search has real fixed
 overhead. So the interesting measurement isn't "which is faster today" — it's **where the
 two curves cross**.)
 

@@ -7,7 +7,7 @@ PY  ?= python
 CFG ?= configs/steam.yaml
 
 .DEFAULT_GOAL := help
-.PHONY: help check fmt lint types test prep embed rqvae sasrec sidllm eval ui clean
+.PHONY: help check fmt lint types test prep embed rqvae sasrec sidllm eval ui clean status push pull verify
 
 help:  ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -48,6 +48,21 @@ sidllm: ## 05 · sliding-window SFT -> Qwen3 + LoRA -> trie
 
 eval:   ## 06 · full-catalog metrics for every lane
 	$(PY) scripts/evaluate.py --config $(CFG)
+
+# --- artifact sync ---------------------------------------------------------
+# Three machines, and /kaggle/working is wiped at session end. `status` is one
+# small JSON per stage — run it before pushing, not after wondering.
+status: ## Compare local artifacts against the hub
+	$(PY) scripts/sync.py status --config $(CFG)
+
+push:   ## Upload artifacts to HF Hub — STAGE=01_prep, or all
+	$(PY) scripts/sync.py push $(if $(STAGE),$(STAGE),--all) --config $(CFG)
+
+pull:   ## Download artifacts from HF Hub — STAGE=01_prep, or all
+	$(PY) scripts/sync.py pull $(if $(STAGE),$(STAGE),--all) --config $(CFG)
+
+verify: ## Re-hash local artifacts against their manifests (no network)
+	$(PY) scripts/sync.py verify --all --config $(CFG)
 
 ui:     ## Streamlit demo (needs artifacts)
 	streamlit run ui/app.py

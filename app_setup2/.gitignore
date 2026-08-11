@@ -5,6 +5,10 @@ artifacts/
 *.npy
 *.pt
 *.pkl
+# Defence in depth: the corpus first landed inside src/ where `data/` did not
+# match it. A re-download will probably land in the wrong place again.
+steam_data/
+*.csv
 
 # Secrets
 .env

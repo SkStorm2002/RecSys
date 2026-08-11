@@ -20,13 +20,24 @@ Two aims for this folder:
 2. [Semantic IDs](foundations/02-semantic-ids.md) — the central idea. How a game description
    becomes four numbers, what RQ-VAE actually does, and why the leading numbers are a
    *reason* you can point at.
-3. [The three lanes](foundations/03-the-three-lanes.md) — SID-LLM vs SASRec vs popularity,
+3. [The lanes](foundations/03-the-lanes.md) — SID-LLM vs SASRec vs popularity vs fusion,
    and the one ablation that decides whether "semantic" means anything.
 4. [How we measure](foundations/04-how-we-measure.md) — Recall, NDCG, MRR, coverage, Gini.
    Why sampled negatives are a trap. How cold start is tested without leaking.
 5. [Glossary](foundations/05-glossary.md) — every term, one or two lines. Look things up here.
 
 **`<component>/`** — one folder per pipeline stage, written as that stage is built.
+
+- [**data_prep/**](data_prep/NOTES.md) — stage 01, **function by function** in the order
+  `prepare()` runs them. Why the 5-core must iterate, why positions get recomputed, and the
+  day-zero holdout trap that turns an untested claim into a confident 0.0.
+  ([quiz](data_prep/QUIZ.md))
+- [**evaluation/**](evaluation/NOTES.md) — the harness, **function by function**, built before any
+  model. Why sampled negatives are invalid rather than merely noisy, what multi-target users
+  break, and what a p-value is worth at n = 158,685. ([quiz](evaluation/QUIZ.md))
+
+Both NOTES files carry a **"what breaks if you change X"** table — the coupling map you will
+actually want three weeks from now.
 
 | file | what it is |
 |---|---|

@@ -16,7 +16,7 @@ against. See `log_docs/DECISIONS.md` for why it was abandoned.
 
 ## Stack
 
-Python 3.11+, PyTorch. Steam only (~11,667 games, ~158k sequences). RQ-VAE semantic IDs +
+Python 3.11+, PyTorch. Steam only (~14,624 games, ~158k sequences). RQ-VAE semantic IDs +
 SID-LLM (primary) vs item-ID SASRec (baseline) vs popularity (floor). Plain YAML configs.
 Streamlit UI from phase 4.
 

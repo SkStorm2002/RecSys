@@ -1,16 +1,17 @@
 # Generative Game Recommender
 
 **A recommender that *generates* the game you should play next — emitting four semantic-ID
-tokens instead of scoring all 11,667 candidates — and explains the recommendation from
+tokens instead of scoring all 14,624 candidates — and explains the recommendation from
 evidence you can audit.**
 
 Sequential recommendation on Steam, comparing generative retrieval over RQ-VAE semantic IDs
 against a capacity-matched item-ID SASRec baseline and a popularity floor. Full-catalog
 evaluation, bootstrap confidence intervals, and a stated kill condition for every claim.
 
-> **Status: phase 0 of 9.** Scope, architecture and claims are written; no data processed and
-> nothing measured yet. Every number below is an empty slot. This banner comes down as
-> results land — see [`log_docs/RUNLOG.md`](log_docs/RUNLOG.md) for what has actually run.
+> **Status: phase 1 of 9 complete.** Steam is prepped — 158,685 sequences over 14,624 games —
+> and the evaluation harness is built and validated against instruments whose scores are
+> arithmetic. **No model has been evaluated yet**; every model row below is an empty slot. This
+> banner tracks reality — see [`log_docs/RUNLOG.md`](log_docs/RUNLOG.md) for what has actually run.
 
 ---
 
@@ -33,7 +34,7 @@ Three things fall out that an item-ID model cannot have:
 
 | | |
 |---|---|
-| **Cost is flat in catalog size** | four tokens, whether the catalog holds 11,667 games or 10 million. The baseline touches every item, every request. |
+| **Cost is flat in catalog size** | four tokens, whether the catalog holds 14,624 games or 10 million. The baseline touches every item, every request. |
 | **A game released yesterday is recommendable** | it has a description, so it gets an address, so it lands beside genuinely similar games. No retraining. The baseline has no embedding row for it at all. |
 | **There's a reason you can point at** | a shared prefix is *the structure the model actually used*, not a story invented afterwards. |
 
@@ -46,7 +47,7 @@ makes it possible.
 
 Empty until measured. Populated as phases land.
 
-**Ranking — full catalog, Steam (11,667 items), leave-one-out**
+**Ranking — full catalog, Steam (14,624 items), leave-one-out**
 
 | model | R@10 | NDCG@10 | MRR@10 | coverage | Gini |
 |---|---|---|---|---|---|
@@ -57,6 +58,17 @@ Empty until measured. Populated as phases land.
 
 *Reference points for sanity-checking, from LIGER on Steam: dense retrieval R@10 = 0.201,
 TIGER = 0.190.*
+
+**The scale every row above sits on.** Not model results — the harness measured against answers
+that are arithmetic, so the ruler is trustworthy before anything is weighed with it:
+
+| instrument | NDCG@10 | Recall@10 | what it proves |
+|---|---|---|---|
+| oracle (best possible ranking) | **1.00000** | 1.00000 | the ideal-ranking normalisation is right |
+| random (uniform over unseen) | 0.00027 | **0.00061** | matches the analytic floor 10/14,624 = 0.00068 |
+
+The random row is also the **kill condition for the day-zero claim** — that claim dies if
+SID-LLM lands here. Full detail in [`RUNLOG.md`](log_docs/RUNLOG.md).
 
 **Cold start — day-zero items (zero training interactions)**
 
@@ -146,9 +158,18 @@ make ui        # Streamlit demo (needs artifacts)
 make check     # ruff + mypy + smoke tests — what CI runs
 ```
 
-**Artifacts move between machines via a private Hugging Face Hub repo.** Set `HF_TOKEN` in
-your environment (or as a Kaggle secret); `core/hub.py` handles push and pull. Nothing large
-ever enters git.
+**Artifacts move between machines via a private Hugging Face Hub repo.** Nothing large ever
+enters git.
+
+```bash
+python scripts/sync.py status      # local vs remote, before you overwrite anything
+python scripts/sync.py push 01_prep
+python scripts/sync.py pull --all
+```
+
+Every transfer is hash-checked against the artifact's manifest — a truncated parquet loads
+fine in pandas, so the check is the point. Setup and the full runbook:
+[`log_docs/04_SYNC.md`](log_docs/04_SYNC.md).
 
 | machine | role |
 |---|---|
@@ -165,6 +186,8 @@ ever enters git.
 | [`log_docs/00_SCOPE.md`](log_docs/00_SCOPE.md) | **start here** — what we're building, in plain words, in order |
 | [`log_docs/01_ARCHITECTURE.md`](log_docs/01_ARCHITECTURE.md) | code structure, artifact schema, and why the seam is a file |
 | [`log_docs/02_CLAIMS.md`](log_docs/02_CLAIMS.md) | every claim, its metric, its kill condition |
+| [`log_docs/03_DATA.md`](log_docs/03_DATA.md) | the raw corpus, how it becomes the artifacts, what each code file does |
+| [`log_docs/04_SYNC.md`](log_docs/04_SYNC.md) | moving artifacts between Kaggle, the laptop and the Mac |
 | [`log_docs/DECISIONS.md`](log_docs/DECISIONS.md) | dated choices and the reasoning, each with a reversal trigger |
 | [`log_docs/RUNLOG.md`](log_docs/RUNLOG.md) | what was actually run, where, and what it scored |
 | [`log_docs/learning/`](log_docs/learning/) | the concepts from first principles, written to be read cold |

@@ -2,15 +2,16 @@
 
 *What we are building, in plain words, in the order we build it.*
 
-**Status:** target. Nothing here is measured yet. Every number is a slot waiting for a result.
-**Last updated:** 2026-08-11
+**Status:** stage 1 is measured; everything from stage 2 on is still a target. Numbers marked
+"measured" came out of a real run — see `RUNLOG.md`.
+**Last updated:** 2026-08-12
 
 ---
 
 ## 1 · The thing, in one paragraph
 
 We are building a game recommender that works differently from the normal kind. The normal kind
-gives every game a secret ID number and a list of learned coordinates, then scores all 11,667 games
+gives every game a secret ID number and a list of learned coordinates, then scores all 14,624 games
 in the catalog and sorts them. Ours gives every game a short **address** — four numbers derived from
 what the game *is* (its title, genre, tags, description) — and then trains a small language model to
 **say the address of the game you should play next**. It emits four tokens. That's the whole
@@ -28,7 +29,7 @@ down in advance what result would prove us wrong.
 Three things, and only the third is what the project is really about.
 
 1. **Cost stops growing with the catalog.** Saying four tokens costs the same whether there are
-   11,667 games or 10 million. The normal approach has to touch every game, every request.
+   14,624 games or 10 million. The normal approach has to touch every game, every request.
 2. **A game released yesterday is immediately recommendable.** It has a description, so it gets an
    address, so it lands next to genuinely similar games. The normal approach cannot do this at all —
    a game that was never trained on has random coordinates, so it is a random point in space.
@@ -52,6 +53,10 @@ Stated up front so scope creep is visible when it happens.
 - **Not a chat product.** Free-text intent is Tier 2, deferred, and may never be built.
 - **Not measuring enjoyment.** A Steam purchase is not a finished playthrough. We observe that
   someone acquired a game, nothing more.
+- **Not a play history — a review history.** The corpus records reviews, and a user reviews only
+  a fraction of what they own. "User X's sequence" means the games they wrote reviews for, in
+  the order they wrote them, used as a proxy for acquisition order. Standard for this corpus,
+  but it is a proxy and we say so.
 - **Not mechanistic interpretability.** Our explanations are faithful *to an evidence payload*, not
   to the model's internal computation. They are auditable rationalisations, which is useful and
   testable, but it is a weaker claim and we say so out loud.
@@ -68,9 +73,12 @@ is what defines the whole architecture, and it is described in `01_ARCHITECTURE.
 
 | | |
 |---|---|
-| **in** | The raw Steam corpus (Kang & McAuley 2018): ~7.8 M reviews, 2.5 M users, 32 k games |
+| **in** | The Kaggle *Game Recommendations on Steam* dump: 41.2 M reviews, 13.8 M users, 50,872 games |
 | **out** | `items.parquet` · `sequences.parquet` · `splits.json` · `stats.json` |
 | **runs on** | M2 Mac |
+
+*Full detail — what each raw file holds, how it becomes each artifact, and which code file
+does it — is in [`03_DATA.md`](03_DATA.md).*
 
 **What happens.** We turn a pile of reviews into per-user sequences of games in the order they were
 acquired, then throw away everything too sparse to learn from.
@@ -86,16 +94,22 @@ acquired, then throw away everything too sparse to learn from.
 - **Day-zero holdout carved out here** — a set of games with *zero* training interactions, removed
   **before anything is embedded**, so nothing downstream can accidentally see them.
 
-Expected result: ~11,667 games, ~158,091 user sequences, ~2.05 M interactions, mean sequence length
-around 13.
+- **User subsample** — full 5-core over the corpus leaves ~1.9 M sequences, roughly 12× what a
+  12-hour Kaggle session can absorb. We draw a seeded 160,000 from the 1,910,831 users with at
+  least 5 reviews, then run the 5-core to a genuine fixpoint on that.
+
+**Measured result: 14,624 games, 158,685 user sequences, 1,845,111 interactions, mean sequence
+length 11.6.**
 
 ### Stage 2 — Eval harness
 
 | | |
 |---|---|
-| **in** | `splits.json` and any model's ranked predictions |
-| **out** | Metrics, confidence intervals, significance tests |
+| **in** | `splits.json` + `sequences.parquet`, and any model's ranked predictions |
+| **out** | `per_user.parquet` · `results.json` · `report.md` |
 | **runs on** | M2 Mac |
+
+*Built and validated. Detail in [`learning/evaluation/NOTES.md`](learning/evaluation/NOTES.md).*
 
 **This is built before any model exists.** That ordering is deliberate: an evaluation written after
 the models is grading your own homework, and the previous attempt at this project reported numbers
@@ -107,17 +121,27 @@ What it computes:
 - **NDCG@K** — did it, and how near the top? This is the headline metric. Rank 1 scores 1.000,
   rank 10 scores 0.289.
 - **MRR@K** — average of 1/rank. Harsher, conventional, cheap.
-- **Coverage** — what fraction of the 11,667 games ever get recommended to anyone? A model that
-  only ever surfaces 200 games has 11,467 dead items.
+- **Coverage** — what fraction of the 14,624 games ever get recommended to anyone? A model that
+  only ever surfaces 200 games has 14,424 dead items.
 - **Gini** — how unequally recommendations are spread. High Gini means the model just relearned
   that popular things are popular.
 - **Bootstrap confidence intervals** and a **paired Wilcoxon test** between models. No claimed win
   without p < 0.05.
 
 **The hard rule: full catalog, always.** The common shortcut is to rank the right answer against 100
-random games instead of all 11,667. That shortcut is provably broken — Krichene & Rendle (KDD 2020)
-showed sampled metrics do not preserve "model A beats model B", *not even in expectation*. At 11,667
+random games instead of all 14,624. That shortcut is provably broken — Krichene & Rendle (KDD 2020)
+showed sampled metrics do not preserve "model A beats model B", *not even in expectation*. At 14,624
 items, full scoring is one matrix multiplication. There is no cost argument, so there is no excuse.
+`scripts/evaluate.py` refuses to run if `eval.full_catalog` is false — a tripwire, not a knob.
+
+**How we know a harness with nothing to measure is correct.** Two instruments, whose scores are
+arithmetic rather than empirical: an **oracle** that places every target the top-K can hold must
+read NDCG@10 exactly 1.000, and a **random** ranker must land at k/N ≈ 0.00068. Both do — see
+`RUNLOG.md`. Neither is a baseline; the popularity floor is the first real lane, in stage 3.
+
+The measured oracle Recall@10 on the temporal split is **0.993, not 1.000**, and that is correct:
+a user with more than 10 correct answers cannot fit them in a top-10. Which is also why **NDCG is
+the headline metric** — it normalises by the best achievable ranking, and Recall cannot.
 
 ### Stage 3 — Baselines
 
@@ -214,7 +238,7 @@ a real game. Beam width 20 gives a genuine ranked list.
 | **out** | FAISS index, co-visitation counts, a fused ranker |
 | **runs on** | laptop |
 
-Dense similarity search (FAISS, exact — at 11,667 items brute force is sub-millisecond) plus
+Dense similarity search (FAISS, exact — at 14,624 items brute force is sub-millisecond) plus
 co-visitation counts, fused with the generative lane.
 
 **This is not optional and it is not padding.** The LIGER paper measured TIGER-style generative
@@ -274,7 +298,7 @@ A claim without a stated kill condition is marketing. Full detail in `02_CLAIMS.
 
 > **Do the addresses mean anything?** Rebuild with the same 4-token structure and the same vocabulary
 > size, but assign the codes **at random**. If random ties with semantic, then the benefit was never
-> about meaning — it was about tokenization (11,667 rare IDs replaced by ~1,024 frequently-seen
+> about meaning — it was about tokenization (14,624 rare IDs replaced by ~1,024 frequently-seen
 > shared tokens, which is easier to learn regardless of what they signify). And if that is the story,
 > the day-zero claim collapses, because you cannot compute a *random* code from a new game's
 > description.
@@ -369,6 +393,9 @@ would be a genuine and publishable finding, just a different one.
 - `01_ARCHITECTURE.md` — the code structure, the artifact schema, and why the interface between
   components is a file rather than a Python class
 - `02_CLAIMS.md` — every claim with its metric and kill condition
+- `03_DATA.md` — what the raw corpus is, how it becomes the four artifacts, and which code
+  file does each part
+- `04_SYNC.md` — the runbook for moving artifacts between the three machines
 - `DECISIONS.md` — dated record of choices and the reasoning, so they don't get relitigated
 - `RUNLOG.md` — what was actually run, where, and what it produced
 - `learning/` — the conceptual material, written to be read cold

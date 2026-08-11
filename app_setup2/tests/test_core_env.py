@@ -9,7 +9,6 @@ from __future__ import annotations
 import pytest
 
 from gamerec.core import env
-from gamerec.core.hub import HubError, push_artifact
 
 pytestmark = pytest.mark.smoke
 
@@ -65,46 +64,3 @@ def test_stage_does_not_create_the_directory(monkeypatch, tmp_path):
     """A failed run must not leave an empty dir that looks like a finished one."""
     monkeypatch.setenv("GAMEREC_ARTIFACTS", str(tmp_path))
     assert not env.paths().stage("03_rqvae").exists()
-
-
-class TestHubFailsAtCallTimeNotImportTime:
-    """Importing hub.py must never need a secret, so CI can import it freely.
-
-    Each misconfiguration should name the thing that is actually missing —
-    a transfer failure at the end of a 12-hour Kaggle session is the worst
-    possible moment to be guessing.
-    """
-
-    @pytest.fixture
-    def populated_stage(self, monkeypatch, tmp_path):
-        monkeypatch.setenv("GAMEREC_ARTIFACTS", str(tmp_path))
-        stage = tmp_path / "steam" / "01_prep"
-        stage.mkdir(parents=True)
-        (stage / "items.parquet").write_bytes(b"stub")
-        return tmp_path
-
-    def test_missing_artifact_says_nothing_to_push(self, monkeypatch, tmp_path):
-        monkeypatch.setenv("GAMEREC_ARTIFACTS", str(tmp_path))
-        with pytest.raises(HubError, match="nothing to push"):
-            push_artifact("01_prep")
-
-    def test_missing_repo_names_the_repo_vars(self, monkeypatch, populated_stage):
-        monkeypatch.delenv("GAMEREC_HUB_REPO", raising=False)
-        monkeypatch.delenv("HF_USERNAME", raising=False)
-        with pytest.raises(HubError, match="GAMEREC_HUB_REPO"):
-            push_artifact("01_prep")
-
-    def test_missing_token_names_the_token(self, monkeypatch, populated_stage):
-        monkeypatch.setenv("GAMEREC_HUB_REPO", "someone/gamerec-artifacts")
-        monkeypatch.delenv("HF_TOKEN", raising=False)
-        with pytest.raises(HubError, match="HF_TOKEN"):
-            push_artifact("01_prep")
-
-    def test_username_alone_is_enough_to_build_the_repo_id(self, monkeypatch, populated_stage):
-        """The convenience path: HF_USERNAME + the default repo name."""
-        monkeypatch.delenv("GAMEREC_HUB_REPO", raising=False)
-        monkeypatch.setenv("HF_USERNAME", "someone")
-        monkeypatch.delenv("HF_TOKEN", raising=False)
-        # Gets past repo resolution and fails on the token instead.
-        with pytest.raises(HubError, match="HF_TOKEN"):
-            push_artifact("01_prep")

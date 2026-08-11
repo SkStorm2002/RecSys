@@ -38,7 +38,7 @@ retraining anything.
 Result: every game is now a point in 384-dimensional space, and games described similarly
 sit near each other.
 
-**Why not stop here?** Because 384 numbers per game, times 11,667 games, is exactly the
+**Why not stop here?** Because 384 numbers per game, times 14,624 games, is exactly the
 "every item has its own vector" situation from [document 1](01-the-problem.md). Big, and no
 shared structure to point at. We want something small, discrete, and *hierarchical*.
 
@@ -92,7 +92,7 @@ with one objective: **reconstruct the original embedding from the codes as accur
 possible**. In doing so, it discovers which 256 "crayons" best cover the actual space of
 game descriptions.
 
-Two knobs from the problem statement live here:
+Two knobs live here, both set in [`configs/steam.yaml`](../../../configs/steam.yaml):
 
 - **β (beta), the commitment weight** — balances two competing pulls. The encoder wants to
   produce vectors near the codebook; the codebook wants to move toward the vectors. β sets
@@ -162,16 +162,16 @@ This single number is the load-bearing beam of the whole project:
 
 Worth appreciating the scale of the compression:
 
-- **11,667 items**, each otherwise needing its own learned embedding
+- **14,624 items**, each otherwise needing its own learned embedding
 - become at most **1,024 shared tokens** — 3 codebooks × 256 codes, plus a tie-break
   counter. The number actually used is lower, and gets measured at the RQ-VAE stage.
 
-That's roughly 11× smaller here — and the previous build, on a 46,007-item catalog,
+That's roughly 14× smaller here — and the previous build, on a 46,007-item catalog,
 measured 793 tokens, a 58× compression. The ratio improves as the catalog grows, which is
 the point.
 
 More important than the ratio: a language model can *learn* a thousand tokens, each seen
-thousands of times. It cannot meaningfully learn 11,667 arbitrary item IDs, most of which
+thousands of times. It cannot meaningfully learn 14,624 arbitrary item IDs, most of which
 it sees a handful of times.
 
 ---
@@ -227,4 +227,4 @@ address, but a worse one. Monitored, and eventually a reason to retrain the quan
 
 ---
 
-**Next:** [The three lanes](03-the-three-lanes.md) — what we compare against, and why.
+**Next:** [The lanes](03-the-lanes.md) — what we compare against, and why.

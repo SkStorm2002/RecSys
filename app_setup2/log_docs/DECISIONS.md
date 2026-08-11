@@ -7,6 +7,64 @@ mind about is a belief, not a decision.
 
 ---
 
+## 2026-08-11 · The corpus is the Kaggle dump, not the Kang & McAuley crawl
+
+**Decision.** Stage 01 reads the Kaggle *Game Recommendations on Steam* dump — 41.2 M reviews,
+13.8 M users, 50,872 games across four files — rather than the Kang & McAuley 2018 crawl the
+original config named.
+
+**Why.** It is the corpus that is actually available, it is larger and more recent (through
+2022-12 rather than 2018), and it ships description text and community tags in the same
+download, which the semantic-ID stage needs. The Kang & McAuley figures the docs quoted
+(11,667 items / 158,091 sequences) were never reachable from it.
+
+**What it cost.** Two doc claims turned out to be false and are corrected above: this corpus has
+**441 free-text community tags, not 22 curated genres**, and its measured mean sequence length is
+**11.6, not ~13**. `embed.text_template` lost its `{genres}` slot. Catalog size is now **14,624**.
+
+**Reversal trigger.** A reviewer requiring comparability with a specific published Steam number
+that only the Kang & McAuley split supports. The pipeline is corpus-shaped only inside
+`data_prep/steam.py`; `protocol.py` would not change.
+
+---
+
+## 2026-08-11 · A seeded 160,000-user subsample, not the full 5-core
+
+**Decision.** Draw 160,000 users from the 1,910,831 with at least 5 reviews, seed 42, *then*
+run the 5-core to a fixpoint. Yields 158,685 sequences / 14,624 items / 1,845,111 interactions.
+
+**Why.** Full 5-core over the corpus leaves ~1.9 M sequences. With sliding-window SFT over every
+position that is roughly 12× what a 12-hour Kaggle session can absorb, and the supervision
+density — not the corpus size — is the thing this project is trying to get right. 160k lands at
+the scale published Steam benchmarks sit at, so the numbers stay legible to a reader.
+
+The draw is `permutation(...)[:n]`, not `choice(size=n)`, so samples are **nested**: growing `n`
+adds users rather than reshuffling them. Otherwise re-tuning the size would silently swap which
+users were in the data, and every metric shift would be attributed to the wrong cause.
+
+**Reversal trigger.** SASRec underfitting at this scale, or item coverage proving too thin for
+the tail analysis. It is one config key (`protocol.user_subsample`) and a re-run.
+
+---
+
+## 2026-08-11 · `sequences.parquet` is long, not one row per user
+
+**Decision.** One row per interaction with `position` / `rev_position` / `n_user` columns,
+rather than one row per user holding a list of item ids. `protocol.user_histories()` is the
+named way back to the list form.
+
+**Why.** The consumers want filters and joins, not lists: co-visitation needs item pairs per
+user (a self-join), the popularity floor is a `value_counts()`, and evaluation needs
+`(user, target)` pairs. A list column in pandas would be 158k object-dtype cells each wrapping a
+small array — slower to load, several times the memory, and it loses the columnar compression
+that keeps the file at 12 MB. It also lets `max_seq_len` be a **non-destructive** predicate
+(`rev_position < 50`) instead of a truncation that would invalidate the 5-core just computed.
+
+**Reversal trigger.** A profile showing whole-sequence access dominating, which would mean the
+groupby is being paid repeatedly in a hot loop rather than once at load.
+
+---
+
 ## 2026-08-11 · Restart, component-first
 
 **Decision.** Abandon the contracts-and-UI-first structure. Rebuild from scratch, one component
@@ -39,12 +97,15 @@ anywhere.
 **Why Steam is better here, not merely cheaper:**
 
 - **Mean sequence length ~13 vs Amazon's ~5.** This is the big one. The previous build's
-  `0.72 examples per item` failure lives in short sequences.
-- **22 native genres**, so genre-based evaluation uses real labels rather than Amazon's inferred-genre
-  sidecar.
+  `0.72 examples per item` failure lives in short sequences. *(Measured on the corpus we
+  actually used: **11.6**. Still more than twice Amazon's, so the reasoning holds.)*
+- **Real content labels**, rather than Amazon's inferred-genre sidecar. *(Corrected
+  2026-08-11: this originally said "22 native genres". The corpus we used has **441 free-text
+  community tags**, not a curated genre taxonomy — see the corpus-swap entry below. Tags are
+  richer but noisier; we use the corpus-wide top 25 as a genre proxy.)*
 - **No non-game contamination.** Amazon Video Games is ~43% mice, headsets and cables pre-filter — a
   problem that invalidated the previous build's entire cascade.
-- **11,667 items vs 26,334** — every stage roughly halves, which matters inside Kaggle's 12-hour
+- **14,624 items vs 26,334** — every stage roughly halves, which matters inside Kaggle's 12-hour
   sessions.
 - **LIGER published Steam numbers** (dense 0.201 vs TIGER 0.190 Recall@10), giving us an external
   reference to sanity-check against. Amazon Video Games has no comparable published row.

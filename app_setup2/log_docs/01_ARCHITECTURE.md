@@ -121,6 +121,10 @@ Every stage writes one:
 }
 ```
 
+**Moving artifacts between machines is `scripts/sync.py`** — push, pull, and a `status` that
+compares local against remote before you overwrite anything. Every transfer is hash-checked
+against the manifest. Runbook: [`04_SYNC.md`](04_SYNC.md).
+
 The `inputs` field is the load-bearing one. When work moves between three machines, the failure mode
 is not a crash — it is silently training on last week's embeddings. Recording input hashes makes a
 stale artifact **detectable**, and every stage checks them before it runs.
@@ -179,10 +183,10 @@ processes. Training loops are not unit-tested; they are checked by their metrics
 | stage | machine | why |
 |---|---|---|
 | data prep | M2 | pandas on 2 M rows; no GPU needed |
-| eval harness | M2 | one matmul over 11,667 items |
+| eval harness | M2 | one matmul over 14,624 items |
 | popularity | M2 | it's a `value_counts` |
 | SASRec | Kaggle | minutes on a T4; hours on MPS |
-| embeddings | M2 | 11,667 short strings through bge-small — minutes on MPS |
+| embeddings | M2 | 14,624 short strings through bge-small — minutes on MPS |
 | RQ-VAE | Kaggle | small model, but the sweep multiplies it |
 | SID-LLM | Kaggle | the only stage that genuinely needs a real GPU |
 | retrieval, UI, explanations, demos | laptop | 6 GB VRAM serves a 0.6B model comfortably |

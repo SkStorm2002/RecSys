@@ -7,7 +7,7 @@ things up here rather than re-reading a whole document.*
 
 ## The domain
 
-**Catalog** — the list of games. ~11,667, from Steam, after 5-core filtering.
+**Catalog** — the list of games. ~14,624, from Steam, after 5-core filtering.
 
 **Sequence** — one user's interactions in chronological order. The thing we predict the
 next element of. Steam's average is ~13 games per user.
@@ -116,7 +116,7 @@ Combines content and behavioural candidate sources.
 **Token** — the atomic unit a language model reads and writes. We add one new token per SID
 code.
 
-**Vocabulary** — the full set of tokens a model knows. We replace 11,667 item IDs with at
+**Vocabulary** — the full set of tokens a model knows. We replace 14,624 item IDs with at
 most **1,024** shared SID tokens (3 codebooks × 256, plus a tie-break counter).
 
 **Autoregressive** — generating one token at a time, each conditioned on those before it.

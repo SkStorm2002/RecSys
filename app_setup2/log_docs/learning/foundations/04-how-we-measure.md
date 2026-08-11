@@ -28,7 +28,7 @@ the answer in there, and how high up".
 
 Recall@10 = 0.20 means we got it right 20% of the time. On Steam that's roughly the right
 ballpark: LIGER reports dense retrieval at 0.201 and TIGER at 0.190. Random guessing gives
-you 10/11,667 ≈ **0.00086**, so 0.20 is about 230× the floor.
+you 10/14,624 ≈ **0.00068**, so 0.20 is about 290× the floor.
 
 (Sparser datasets score far lower — around 0.065 on Amazon Beauty — which is why a
 Recall@10 only ever means something *next to its own dataset's floor and its own dataset's
@@ -67,7 +67,7 @@ A harsher discount than NDCG. Reported alongside because it's conventional and c
 
 This is the most important idea on the page, and the thing the previous build got wrong.
 
-Ranking the true answer against all 11,667 games is work. So a very common shortcut is:
+Ranking the true answer against all 14,624 games is work. So a very common shortcut is:
 pick **100 random games** the user didn't interact with, and check whether the model ranks
 the true answer above those 100. Much cheaper.
 
@@ -77,14 +77,14 @@ statements**. "Model A beats model B on sampled Hit@10" tells you nothing reliab
 vs B on the true metric. Not approximately, **not even in expectation**. At small sample
 sizes every metric degenerates toward the same thing (AUC).
 
-The intuition: 100 random games out of 11,667 are almost all wildly irrelevant. Beating
+The intuition: 100 random games out of 14,624 are almost all wildly irrelevant. Beating
 them is easy for any model. The comparison happens in the easy region, where models don't
 differ, and you learn nothing about the hard region, where they do.
 
 **The previous build reported Hit@10 against 100 sampled negatives on 2,000 users.** Those
 numbers cannot support the conclusions that were drawn from them.
 
-**The rule here: full catalog, always.** At 11,667 items that's one matrix multiplication —
+**The rule here: full catalog, always.** At 14,624 items that's one matrix multiplication —
 about a second. There is no cost argument, so there is no excuse. It's written into
 `CLAUDE.md` as non-negotiable.
 
@@ -95,7 +95,7 @@ about a second. There is no cost argument, so there is no excuse. It's written i
 A model can score well and still be useless as a product.
 
 **Coverage** — what fraction of the catalog ever appears in *anyone's* top 10? If a model
-only ever recommends 200 of 11,667 games, the other 11,467 are dead stock.
+only ever recommends 200 of 14,624 games, the other 14,424 are dead stock.
 
 **Gini coefficient** — how unequally recommendations are spread. 0 = perfectly even, 1 =
 everything goes to one item. Borrowed from economics, where it measures income inequality.
@@ -146,7 +146,7 @@ number, because the gap between them is itself the finding.
 
 **New user.** Users with genre picks and no history. Measure NDCG@10 against their actual
 first interaction, plus genre-precision@10 (what fraction of recommendations match a chosen
-genre). Steam's 22 native genres make this clean — but it's **Tier 2**, deferred, because it
+genre). Steam's community tags make this workable — but it's **Tier 2**, deferred, because it
 needs a training task we haven't built.
 
 ### Why the split method matters

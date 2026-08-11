@@ -2,9 +2,9 @@
 
 *Project-wide concepts, in plain English. Read once; they apply to every component.*
 
-Written for the case where the problem statement and build notes aren't fresh in your head.
-Nothing here assumes prior knowledge — every technical term is defined the first time it
-appears.
+Written for the case where [`00_SCOPE.md`](../../00_SCOPE.md) and
+[`02_CLAIMS.md`](../../02_CLAIMS.md) aren't fresh in your head. Nothing here assumes prior
+knowledge — every technical term is defined the first time it appears.
 
 ---
 
@@ -16,10 +16,10 @@ appears.
    The central idea. How a game description becomes four numbers, what RQ-VAE actually
    does, and why the leading numbers are a *reason* you can point at.
 
-3. **[The three lanes](03-the-three-lanes.md)**
-   SID-LLM (primary) vs item-ID SASRec (baseline) vs popularity (floor). What each is, why
-   all three run side by side, and the one ablation that decides whether "semantic" means
-   anything.
+3. **[The lanes](03-the-lanes.md)**
+   SID-LLM (primary) vs item-ID SASRec (baseline) vs popularity (floor), plus fusion — which
+   exists because the day-zero claim reads 0.0 without it. And the one ablation that decides
+   whether "semantic" means anything.
 
 4. **[How we measure](04-how-we-measure.md)**
    Recall@10, NDCG, MRR, coverage, Gini. Why sampled negatives are a trap. How cold start
@@ -34,7 +34,7 @@ appears.
 
 Games get short **addresses** — four numbers derived from their description, so similar
 games share leading numbers, like postcodes. A language model is trained to **say the
-address** of the game you should play next, rather than scoring all 11,667 candidates.
+address** of the game you should play next, rather than scoring all 14,624 candidates.
 
 Three payoffs: cost doesn't grow with the catalog; a game released yesterday gets an address
 from its description alone and is instantly recommendable; and the shared prefix is a
