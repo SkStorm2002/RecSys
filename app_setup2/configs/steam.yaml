@@ -1,0 +1,94 @@
+# Steam — the only dataset in scope. See log_docs/DECISIONS.md for why.
+#
+# One file, every knob. Hashed by core/config.py and recorded in each stage's
+# manifest, so a differing number is explained by a differing hash.
+
+dataset: steam
+seed: 42
+
+data:
+  # Kang & McAuley 2018 crawl. Resolved under core/env.py's data root, never
+  # as an absolute path.
+  raw_file: steam/steam_reviews.json.gz
+  # Expected post-filter shape. Asserted at the end of stage 01 — if reality
+  # disagrees by a wide margin, the filter is wrong and everything downstream
+  # inherits it.
+  expect_items: 11667
+  expect_sequences: 158091
+
+protocol:
+  min_user_interactions: 5      # 5-core, applied to users and items
+  min_item_interactions: 5
+  dedupe_consecutive: true      # A A A B -> A B; repeats are logging artifacts
+  max_seq_len: 50
+  # Leave-one-out for comparability with published numbers; temporal for
+  # honesty. Both are reported — see log_docs/02_CLAIMS.md.
+  splits: [loo, temporal]
+  temporal_cutoff_quantile: 0.9  # last 10% of interactions by time -> test
+  # Games with zero training interactions, carved out BEFORE any embedding is
+  # computed so nothing downstream can accidentally see them.
+  day_zero_holdout_items: 400
+
+embed:
+  model: BAAI/bge-small-en-v1.5
+  dim: 384
+  # Short canonical text. The previous build fed whole descriptions averaging
+  # 1,180 chars, 67.7% truncated, much of it shipping boilerplate.
+  text_template: "{title} | {genres} | {tags} | {description}"
+  description_chars: 300
+  batch_size: 256
+  normalize: true
+
+rqvae:
+  levels: 3
+  codebook_size: 256
+  beta: 0.25                    # commitment weight; the near-universal default
+  hidden_dims: [512, 256, 128]
+  latent_dim: 64
+  kmeans_init: true             # reduces collapse and speeds convergence
+  dead_code_revival: true       # reset unused codes to in-batch vectors
+  dead_code_patience: 5         # epochs unused before revival
+  epochs: 200
+  batch_size: 512
+  lr: 0.001
+  tie_break: true               # the 4th code — makes the address unique
+
+sasrec:
+  # Capacity-matched at d=256, L=4. The previous build compared d=64/L=2
+  # against d=256/L=4 and could not tell a representation win from a size win.
+  hidden_dim: 256
+  num_layers: 4
+  num_heads: 4
+  dropout: 0.2
+  epochs: 200
+  batch_size: 128
+  lr: 0.001
+  early_stop_patience: 20
+
+sidllm:
+  base_model: Qwen/Qwen3-0.6B
+  # Kaggle T4/P100 are pre-Ampere — fp16, not bf16.
+  dtype: fp16
+  lora_r: 32
+  lora_alpha: 64
+  lora_dropout: 0.05
+  lora_targets: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  # The single highest-leverage setting in the project. The previous build used
+  # last-item-only, a 50k cap and 1 epoch -> 0.72 examples per item.
+  sliding_windows: true
+  max_examples: null            # no cap
+  epochs: 3
+  batch_size: 32
+  grad_accum: 4
+  lr: 0.0002
+  warmup_ratio: 0.03
+  beam_width: 20                # trie-constrained; yields a ranked top-20
+
+eval:
+  k_values: [5, 10, 20]
+  full_catalog: true            # non-negotiable — no sampled negatives, ever
+  bootstrap_samples: 1000
+  confidence: 0.95
+  # Beyond-accuracy metrics, reported alongside. A model that only surfaces
+  # hits is not doing the job here, whatever its NDCG says.
+  report: [recall, ndcg, mrr, coverage, gini, mean_pop_rank]

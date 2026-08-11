@@ -1,0 +1,97 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gamerec"
+version = "0.1.0"
+description = "Generative game recommender over semantic IDs, with grounded explanations"
+requires-python = ">=3.11"
+
+# Kept deliberately thin. `core/` must import with only these, so that CI and the
+# smoke tests never need torch — see [tool.pytest] markers below.
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "pyarrow>=15",
+    "pyyaml>=6",
+]
+
+[project.optional-dependencies]
+# Everything the pipeline stages need. Installed on Kaggle and the training laptop.
+ml = [
+    "torch>=2.2",
+    "transformers>=4.40",
+    "sentence-transformers>=2.7",
+    "peft>=0.10",
+    "datasets>=2.19",
+    "faiss-cpu>=1.8",
+    "scipy>=1.12",
+    "huggingface-hub>=0.23",
+]
+ui = ["streamlit>=1.35"]
+dev = ["pytest>=8", "ruff>=0.4", "mypy>=1.10"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# ---------------------------------------------------------------------------
+# pytest
+#
+# `smoke` is the CI gate: no data, no GPU, no torch. It runs in seconds and is
+# what every push is measured against. `slow` needs artifacts or a GPU and is
+# run by hand.
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q --strict-markers"
+markers = [
+    "smoke: fast check — no data, no GPU, no torch. Runs on every push.",
+    "slow: needs built artifacts or a GPU. Run manually.",
+]
+
+# ---------------------------------------------------------------------------
+# ruff
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # import sorting
+    "UP",       # pyupgrade
+    "B",        # bugbear
+    "SIM",      # simplify
+    "RUF",      # ruff-specific
+    "PTH",      # prefer pathlib
+]
+# The docs and docstrings quote the spec verbatim, which uses en/em dashes.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["gamerec"]
+
+# ---------------------------------------------------------------------------
+# mypy — `core/` only, because it is the one layer every stage imports. Typing
+# training loops is friction with little payoff.
+# ---------------------------------------------------------------------------
+[tool.mypy]
+# `python_version` is deliberately NOT pinned: mypy then targets whichever
+# interpreter it runs under, which is the only setting consistent with the
+# installed dependencies. Pinning it to 3.11 while a 3.12-only numpy is
+# installed locally makes mypy reject numpy's own stubs.
+#
+# 3.11 is still the project floor, and CI runs 3.11 — so CI is what catches
+# any 3.12-only syntax that would break on Kaggle.
+files = ["src/gamerec/core"]
+mypy_path = "src"
+ignore_missing_imports = true
+warn_unused_configs = true

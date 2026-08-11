@@ -1,0 +1,30 @@
+# Never commit data or artifacts — they live on HF Hub (core/hub.py).
+data/
+artifacts/
+*.parquet
+*.npy
+*.pt
+*.pkl
+
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv*/
+build/
+dist/
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# OS / editor
+.DS_Store
+.ipynb_checkpoints/

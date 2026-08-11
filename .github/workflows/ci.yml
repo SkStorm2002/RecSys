@@ -1,41 +1,46 @@
 name: ci
 
+# Targets app_setup2/ — the live project. The frozen legacy/ tree is not built
+# or tested; see app_setup2/log_docs/DECISIONS.md.
+#
+# The smoke suite needs no data, no GPU and no torch, so CI stays fast and needs
+# no secrets. Anything heavier is marked `slow` and run by hand.
+
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
 
+defaults:
+  run:
+    working-directory: app_setup2
+
 jobs:
-  quality:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.11"
           cache: pip
 
-      # CPU-only. Nothing in the smoke suite touches a GPU, a corpus, or a
-      # checkpoint — that is the whole reason the stub exists.
       - name: Install
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
-          pip install streamlit
 
       - name: Lint
         run: |
           ruff check .
           ruff format --check .
 
-      - name: Type-check the contracts layer
+      - name: Type-check core/
         run: mypy
 
-      # Only smoke tests run here. Anything marked `artifacts` or `slow` needs a
-      # built artifact tree or a GPU, neither of which exists on a runner; those
-      # are gated behind `make test-full` locally.
       - name: Smoke tests
-        run: pytest -m smoke --cov=recsys --cov-report=term-missing
+        run: pytest -m smoke
 
       - name: Fail if formatting drifted the tree
         run: git diff --exit-code

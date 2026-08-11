@@ -31,8 +31,10 @@ __pycache__/
 build/
 dist/
 .venv/
-# The dev venv currently lives outside this root (../vevn_recsys); listed anyway
-# in case one is ever created in-tree.
+venv/
+# Any in-tree virtualenv. `venv_setup1/` alone is 1.4 GB / 45k files, so this
+# glob is load-bearing — without it a `git add .` tries to commit torch.
+venv*/
 vevn_recsys/
 
 # Tooling caches
